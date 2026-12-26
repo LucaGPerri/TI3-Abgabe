@@ -6,3 +6,8 @@
 
 /CubeMx/.mxproject
 /documentation/
+# PlatformIO / CLion
+.pio/
+.idea/
+cmake-build-*/
+CMakeListsPrivate.txt
