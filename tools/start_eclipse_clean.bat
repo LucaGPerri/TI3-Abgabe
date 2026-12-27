@@ -17,7 +17,7 @@
 )
 
 @echo Import eclipse project %PROJECT_NAME% in workspace at %WORKSPACE_PATH%
-%ECLIPSE% -nosplash -no-indexer -application org.eclipse.cdt.managedbuilder.core.headlessbuild -import "%PROJECT_PATH%" -data "%WORKSPACE_PATH%"
+%ECLIPSE% -nosplash -no-indexer -application org.eclipse.cdt.managedbuilder.core.headlessbuild -import "%PROJECT_PATH%" -data "%WORKSPACE_PATH%" -vmargs -Xms512m -Xmx2g -XX:+UseG1GC
 
 @echo Open eclipse project %PROJECT_NAME%
 start %ECLIPSE% -data %WORKSPACE_PATH%

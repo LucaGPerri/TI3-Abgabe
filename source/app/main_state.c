@@ -18,6 +18,7 @@
 #include "stm32g4xx_hal_gpio.h"
 #include "ctor_all.h"
 #include "main.h"
+#include "behavior/edushield.h"
 
 /*******************************************************************************
 * Defines
@@ -63,9 +64,11 @@ void MainState_Init(MainState* const pThis)
 
     /* Construct all modules */
     CtorAll_Construct(pThis);
+    runlight_init();
 
     RunState_Init(pThis->pCfg->pRunState);
     WaitState_Init(pThis->pCfg->pWaitState);
+
 
     pThis->data.state = MainState_Run;
 
@@ -107,5 +110,8 @@ void MainState_Cyclic(MainState* const pThis)
         Error_Handler();
     }
 }
+
+
+
 
 

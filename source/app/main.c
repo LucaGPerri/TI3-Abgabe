@@ -13,6 +13,7 @@
 #include "dma.h"
 #include "tim.h"
 #include "crc.h"
+#include "adc.h"
 
 #include "main_state.h"
 
@@ -88,11 +89,15 @@ static void MX_TIM_Init(void)
 
     /* TIM2: Measurement Timer Source to obtain 32-bit width micro-seconds timer */
     MX_TIM2_Init();
+
+    MX_TIM3_Init();
+    MX_TIM6_Init();
 }
 
 static void MX_ADC_Init(void)
 {
-
+    MX_ADC1_Init();
+    MX_ADC2_Init();
 }
 
 /*******************************************************************************

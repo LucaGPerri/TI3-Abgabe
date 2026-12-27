@@ -39,7 +39,11 @@ C_SOURCES =  ../../source/app/ctor_all.c \
 		../../CubeMx/Core/Src/tim.c \
 		../../CubeMx/Core/Src/gpio.c \
 		../../CubeMx/Core/Src/dma.c \
-		../../CubeMx/Core/Src/crc.c 
+		../../CubeMx/Core/Src/crc.c \
+		../../CubeMx/Core/Src/adc.c \
+		../../source/app/behavior/edushield.c \
+		../../source/app/behavior/segment.c
+
 
 ASM_SOURCES = ../../source/lib/startup_stm32g474xx.s
 

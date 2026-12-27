@@ -16,6 +16,7 @@
 
 #include "tim.h"
 #include "stm32g4xx_ll_tim.h"
+#include "./source/app/behavior/edushield.h"
 
 /*******************************************************************************
 * Defines
@@ -43,6 +44,7 @@
 * Static Variables
 *******************************************************************************/
 
+
 static bool RunState_Cyclic_SelfTest(RunState const* pRunState, bool* pError)
 {
     bool finished = false;
@@ -67,9 +69,33 @@ static bool RunState_Cyclic_SelfTest(RunState const* pRunState, bool* pError)
     return finished;
 }
 
+
 static void RunState_Cyclic_Running(RunState* const pRunState)
 {
 
+    if (sw1_pressed)
+    {
+        HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
+        led_position = 0; //start D0
+        dT = 0;
+        return;
+    }
+    if (HAL_GetTick() - last_sw2_tick >= 50)
+    {
+        last_sw2_tick = HAL_GetTick();
+        const GPIO_PinState sw2_pol =  HAL_GPIO_ReadPin(BTN_SW2_GPIO_Port, BTN_SW2_Pin);
+        if (sw2_last == GPIO_PIN_SET && sw2_pol == GPIO_PIN_RESET)
+        {
+            update_speed(&sw2);
+        }
+        sw2_last = sw2_pol;
+    }
+
+    evaluate_tick();
 }
 
 static void RunState_Cyclic_Error(RunState const* pRunState)

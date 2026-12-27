@@ -32,14 +32,14 @@ $(HEX_FILE): $(ELF_FILE)
 
 PreBuild: Directories
 	@echo Preprocessing files...
-	@$(PRE_PROCESS) $(PROJECT_ROOT_PATH) $(ASTYLE) $(ASTYLE_CFG_PATH)
+	python $(PRE_PROCESS) $(PROJECT_ROOT_PATH) $(ASTYLE) $(ASTYLE_CFG_PATH)
 	@$(DOXYGEN) $(DOXYFILE_PATH)
 
 # $(POST_PROCESS): --verbose as 2nd parameter outputs value and address of crc
 
 PostBuild: $(HEX_FILE)
 	@echo Postprocessing files...
-	@$(POST_PROCESS) $(PROJECT_PATH) $<
+	python $(POST_PROCESS) $(PROJECT_PATH) $<
 
 Directories:
 	@if not exist $(OUT_DIR) (@echo arm-none-eabi-gcc $(CFLAGS) -c main.c -o main.o)
