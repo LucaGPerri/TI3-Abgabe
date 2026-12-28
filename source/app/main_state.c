@@ -13,12 +13,10 @@
 #include <stdbool.h>
 
 #include "main_state.h"
-#include "driver_blinky.h"
-#include "driver_crc.h"
-#include "stm32g4xx_hal_gpio.h"
 #include "ctor_all.h"
 #include "main.h"
 #include "behavior/edushield.h"
+#include "behavior/segment.h"
 
 /*******************************************************************************
 * Defines
@@ -64,7 +62,8 @@ void MainState_Init(MainState* const pThis)
 
     /* Construct all modules */
     CtorAll_Construct(pThis);
-    runlight_init();
+    edushield_init();
+    segment_init();
 
     RunState_Init(pThis->pCfg->pRunState);
     WaitState_Init(pThis->pCfg->pWaitState);
@@ -110,8 +109,3 @@ void MainState_Cyclic(MainState* const pThis)
         Error_Handler();
     }
 }
-
-
-
-
-

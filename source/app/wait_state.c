@@ -93,4 +93,3 @@ bool WaitState_IsError(WaitState* const pThis)
 {
     return pThis->data.waitTimerExeeded;
 }
-

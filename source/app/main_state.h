@@ -45,7 +45,6 @@ typedef struct
 
     /*! Pointer to \ref WaitState object */
     WaitState* const pWaitState;
-
 } MainStateConfig;
 
 /*! Runtime Data of Main State object */
@@ -72,7 +71,6 @@ typedef struct
 
     /*! Runtime Data */
     MainState_Data data;
-
 } MainState;
 
 /*******************************************************************************

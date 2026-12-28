@@ -13,7 +13,6 @@
 #include <stdbool.h>
 
 #include "main_state.h"
-#include "main.h"
 
 #include "dma.h"
 #include "crc.h"
@@ -63,7 +62,7 @@ static void CtorAll_RunState(RunState* const pThis)
     {
         .pHdma = &hdma_memtomem_dma1_channel1,
         .pHcrc = &hcrc,
-        .dstAddress = (uint32_t) &CRC->DR,
+        .dstAddress = (uint32_t)&CRC->DR,
         .isHardwareCrc = true,
         .crcRangeStartAddress = (const uint32_t)__START_CRC_FLASH,
         .crcRangeEndAddress = (const uint32_t)__END_CRC_FLASH,
@@ -72,7 +71,7 @@ static void CtorAll_RunState(RunState* const pThis)
 
     static RunStateConfig m_runStateCfg =
     {
-        .pDrvCrc =  &m_drvCrc,
+        .pDrvCrc = &m_drvCrc,
     };
 
     DrvCrc_Construct(&m_drvCrc, &m_drvCrcCfg);

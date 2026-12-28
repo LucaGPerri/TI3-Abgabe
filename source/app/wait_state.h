@@ -13,7 +13,6 @@
 * Includes
 *******************************************************************************/
 #include <stdbool.h>
-#include <stdint.h>
 
 #include "driver_timer.h"
 
@@ -30,7 +29,6 @@ typedef struct
 {
     /*! Pointer to \ref DrvTimer object */
     DrvTimer* const pDrvTimer;
-
 } WaitStateCfg;
 
 /*! Runtime Data of Wait State object */
@@ -41,7 +39,6 @@ typedef struct
 
     /*! CPU Load in Percent */
     float cpuLoadPercent;
-
 } WaitStateData;
 
 /*! Structure definition of WaitState object */
@@ -58,7 +55,6 @@ typedef struct
 
     /*! Runtime Data */
     WaitStateData data;
-
 } WaitState;
 
 /*******************************************************************************

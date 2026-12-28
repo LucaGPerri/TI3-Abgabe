@@ -13,9 +13,8 @@
 #include <stdbool.h>
 
 #include "run_state.h"
-
-#include "tim.h"
 #include "stm32g4xx_ll_tim.h"
+#include "behavior/segment.h"
 #include "./source/app/behavior/edushield.h"
 
 /*******************************************************************************
@@ -53,7 +52,6 @@ static bool RunState_Cyclic_SelfTest(RunState const* pRunState, bool* pError)
 
     if (DrvCrc_GetState(pRunState->pCfg->pDrvCrc) == DrvCrcState_Finished)
     {
-
         if (DrvCrc_IsValid(pRunState->pCfg->pDrvCrc) != false)
         {
             /* Nothing to do */
@@ -72,7 +70,6 @@ static bool RunState_Cyclic_SelfTest(RunState const* pRunState, bool* pError)
 
 static void RunState_Cyclic_Running(RunState* const pRunState)
 {
-
     if (sw1_pressed)
     {
         HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
@@ -87,7 +84,7 @@ static void RunState_Cyclic_Running(RunState* const pRunState)
     if (HAL_GetTick() - last_sw2_tick >= 50)
     {
         last_sw2_tick = HAL_GetTick();
-        const GPIO_PinState sw2_pol =  HAL_GPIO_ReadPin(BTN_SW2_GPIO_Port, BTN_SW2_Pin);
+        const GPIO_PinState sw2_pol = HAL_GPIO_ReadPin(BTN_SW2_GPIO_Port, BTN_SW2_Pin);
         if (sw2_last == GPIO_PIN_SET && sw2_pol == GPIO_PIN_RESET)
         {
             update_speed(&sw2);
@@ -95,7 +92,8 @@ static void RunState_Cyclic_Running(RunState* const pRunState)
         sw2_last = sw2_pol;
     }
 
-    evaluate_tick();
+    edushield_cyclic();
+    segment_cyclic();
 }
 
 static void RunState_Cyclic_Error(RunState const* pRunState)
@@ -169,5 +167,3 @@ void RunState_Cyclic(RunState* const pThis)
         RunState_Cyclic_Error(pThis);
     }
 }
-
-

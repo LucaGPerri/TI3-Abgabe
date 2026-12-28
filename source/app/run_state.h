@@ -13,8 +13,6 @@
 * Includes
 *******************************************************************************/
 #include <stdbool.h>
-
-#include "driver_blinky.h"
 #include "driver_crc.h"
 #include "driver_timer.h"
 
@@ -43,7 +41,6 @@ typedef struct
 {
     /*! Pointer to \ref DrvCrc object */
     DrvCrc* const pDrvCrc;
-
 } RunStateConfig;
 
 /*! Runtime Data of Main State object */
@@ -54,7 +51,6 @@ typedef struct
 
     /*! Number of RunState calls */
     uint32_t cycleCounter;
-
 } RunState_Data;
 
 /*! Structure definition of RunState object */
@@ -71,7 +67,6 @@ typedef struct
 
     /*! Runtime Data */
     RunState_Data data;
-
 } RunState;
 
 /*******************************************************************************
