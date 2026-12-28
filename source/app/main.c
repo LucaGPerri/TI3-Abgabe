@@ -90,7 +90,10 @@ static void MX_TIM_Init(void)
     /* TIM2: Measurement Timer Source to obtain 32-bit width micro-seconds timer */
     MX_TIM2_Init();
 
+    /* PWM on Timer 3 Channel 3 */
     MX_TIM3_Init();
+
+
     MX_TIM6_Init();
 }
 
