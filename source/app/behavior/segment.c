@@ -41,22 +41,30 @@ static uint32_t avg_r2;
  *   7  0 1 1 1 1 0 0    0x3C
  *   8  1 1 1 1 1 1 1    0x7F
  *   9  1 1 1 1 1 0 1    0x7D
- *
- * @return
  */
 static const uint8_t pattern_left[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x27, 0x7F, 0x6F};
 static const uint8_t pattern_right[10] = {0x3F, 0x30, 0x5B, 0x79, 0x74, 0x6D, 0x6F, 0x3C, 0x7F, 0x7D};
 
+/* Array of all ports to simplify iteration */
 static GPIO_TypeDef* segment_ports[7] = {
     SEG_A_GPIO_Port, SEG_B_GPIO_Port, SEG_C_GPIO_Port, SEG_D_GPIO_Port, SEG_E_GPIO_Port, SEG_F_GPIO_Port,
     SEG_G_GPIO_Port
 };
+
+/* Array of all pins (in the same order as their ports) to simplify iteration */
 static const uint16_t segment_pins[7] = {
     SEG_A_Pin, SEG_B_Pin, SEG_C_Pin, SEG_D_Pin, SEG_E_Pin, SEG_F_Pin, SEG_G_Pin
 };
 
+/* Segments are lit in order. MAX 13 (7 left, 7 right) */
 static uint8_t segment_index = 0;
 
+
+/**
+ * Initialize segment displays. This function first calibrates the ADCs R1 and R2,
+ * then turns on the two timers (TIM3, TIM6) that are used for the segment displays.
+ * Reset all GPIO Ports to Input and NOPULL (floating, so there is no leak current).
+ */
 void segment_init()
 {
     /*
@@ -83,19 +91,28 @@ void segment_init()
     }
 }
 
+/**
+ * Main function of the segment displays which is called every 1ms.
+ * First calculate mean (REG-SW8) then show on the two segment displays
+ * using digit_to_segment_cmd().
+ *
+ * The duty is calculated quadratically (REQ-SW19).
+ */
 void segment_cyclic()
 {
-    /*
-     * Mean of the ADC values over the cyclic buffers r1 and r2
-    */
     buffer_mean(r1, &avg_r1);
     buffer_mean(r2, &avg_r2);
 
     const uint32_t mapped_digit = (avg_r1 * 10) / 4096;
-    const uint32_t duty = (((avg_r2 * avg_r2) / TWELVE_BIT_MAX_VALUE) * TIM3_COUNTER_PERIOD) / TWELVE_BIT_MAX_VALUE;
+    const uint32_t duty = (((avg_r2 * avg_r2) / TWELVE_BIT_MAX_VALUE) * TIM3_COUNTER_CYCLES) / TWELVE_BIT_MAX_VALUE;
     digit_to_segment_cmd(mapped_digit, duty);
 }
 
+/**
+ * Calculate the mean of all four values inside the ADC cyclic buffer per tick.
+ * @param buffer Buffer of R1 or R2 (cyclic)
+ * @param output Address to write the mean to.
+ */
 void buffer_mean(const uint16_t* buffer, uint32_t* output)
 {
     uint32_t sum = 0;
@@ -103,13 +120,48 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
     {
         sum += buffer[i];
     }
-
     *output = sum / 4;
 }
 
+/**
+ * This function is responsible for showing the numbers on screen.
+ * The 7 Segment display has two separate displays, one common anode
+ * and one common cathode display.
+ *
+ * In compliance with REQ-SW18, this function makes use of the default 1ms
+ * loop on main. The segments A-F of the segment displays are controlled serially,
+ * where each previous segment gets turned off at the start of this function (Set to Input for
+ * floating potential).
+ *
+ * The segment_index is then incremented (and wrapped if needed), and we calculate the segment
+ * and display of the segment using the increased index. For segment_index <8, the left display
+ * should be controlled and for segment_index >=8, the right display.
+ *
+ * We make use of the modulo operator to get the segment we reference
+ * at this step and check if the segment needs to be turned on using
+ * a bitmap on the corresponding digit pattern.
+ *
+ * The duty (set by ADC R2, REQ-SW19), must be inverted for the right display. Which display is
+ * lit up can be controlled via the potential of the GPIO_pins (RESET for left, SET for right).
+ *
+ * Before we can set the pins for the digits, we need to correct for timing:
+ * To prevent flickering (mostly at low duties), the compare value we calculate needs
+ * to be updated immediately before we drive the next segment pin, since its preloaded
+ * and would otherwise arrive late. To accomplish this, we make use of HAL_TIM_GenerateEvent.
+ *
+ * During low duties, Segment A is lit due to leak currents. The right display pin is mostly high
+ * during low duty, so we pull that pin up to stop the leak. For all other segments this issue
+ * did not show.
+ *
+ * Finally we can configure the current GPIO port using the modulo operator again to pull the right ports and
+ * pins from the arrays above.
+ *
+ * @param digit The digit to show
+ * @param duty The currently active duty
+ */
 void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 {
-    /* Turn off previous segment with respect to duty */
+    // turn off previous segment
     GPIO_InitTypeDef prev_port = {0};
     prev_port.Pin = segment_pins[segment_index % 7];
     prev_port.Mode = GPIO_MODE_INPUT;
@@ -126,9 +178,11 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     const bool is_on = (active_pattern & (1 << segment_index % 7)) > 0;
 
     uint32_t compare = 0;
+
+    // invert duty for D2
     if (is_on)
     {
-        compare = segment_pos == 0 ? duty : ((TIM3_COUNTER_PERIOD) - duty);
+        compare = segment_pos == 0 ? duty : ((TIM3_COUNTER_CYCLES) - duty);
 
     }
 
@@ -136,7 +190,7 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
     prev_port.Pin = SEG_A_Pin;
 
-    // fucking hell this is it
+    // prevent ghosting at low duty
     prev_port.Pull = (is_on&&(segment_pos == 1)) ? GPIO_PULLUP : GPIO_NOPULL;
     HAL_GPIO_Init(SEG_A_GPIO_Port, &prev_port);
 
@@ -150,8 +204,5 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
         HAL_GPIO_WritePin(segment_ports[segment_index % 7], segment_pins[segment_index % 7], state);
         HAL_GPIO_Init(segment_ports[segment_index % 7], &cur_port);
     }
-
-
-
 
 }

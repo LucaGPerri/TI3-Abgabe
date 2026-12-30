@@ -21,10 +21,18 @@ static uint32_t last_sw1_tick = 0;
 /* SW 2 debounce */
 static uint32_t last_sw2_tick = 0;
 
+/* B1 User Button Guards */
 static uint32_t last_b1_tick = 0;
 static bool b1_is_armed = false;
 static bool b1_is_pressed = false;
 
+
+/**
+ * Small helper function for cycling the speed. sw2_mode starts at 8 (speeds are multiples of 125ms)
+ * and is then halved every button press until the lowest possible value is reached,
+ * where it is reset to the highest power factor.
+ * @param sw2_mode
+ */
 void update_speed(uint8_t* sw2_mode)
 {
     if (*sw2_mode == 1)
@@ -37,6 +45,12 @@ void update_speed(uint8_t* sw2_mode)
     }
 }
 
+/**
+ * Switches the running lights on the edushield. All lights are turned off and
+ * the next light in the position is turned on. This is fine (REQ-SW4) because the switch
+ * off is faster than the human eye can see.
+ * @param pos The position to turn on
+ */
 void led_move(const int pos)
 {
     HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
@@ -67,6 +81,17 @@ void led_move(const int pos)
     }
 };
 
+/**
+ * Handles all button presses on the edushield, including:
+ *
+ * SW2 pressed, edge detection with debounce (REQ-SW6)
+ * SW1 pressed (set by the EXIT handler) (REQ-SW5)
+ * USER Button B1 pressed, debounced and guarded
+ *
+ * The sleep/wakeup behavior is also defined here (REQ-SW26 - REQ-SW28)
+ * @return false, when sw1 has been pressed and the lights are to be turned off
+ *
+ */
 bool check_btn_presses()
 {
     const uint32_t cur_tick = HAL_GetTick();
@@ -115,12 +140,17 @@ bool check_btn_presses()
         HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
         led_position = 0; //start D0
-        dT = 0;
+        dT = 0; // theoretically worse power profile than just setting it to 1000
         return false;
     }
     return true;
 }
 
+/**
+ * Cyclic function for all edushield features. This function essentially
+ * just wraps check_btn_presses() and led_move() and checks if the current tick
+ * is of interest to us (delay between switching lights) for calling them.
+ */
 void edushield_cyclic()
 {
     if (!check_btn_presses()) return; // return early because sw1 was pressed
@@ -134,6 +164,9 @@ void edushield_cyclic()
     return;
 };
 
+/**
+ * Initialization Function for edushield features.
+ */
 void edushield_init()
 {
     HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
@@ -143,6 +176,10 @@ void edushield_init()
     HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
 };
 
+/**
+ * External Interrupt Callback for SW1, SW1 is additionally debounced here.
+ * @param GPIO_Pin Pin of the button that caused the interrupt
+ */
 void HAL_GPIO_EXTI_Callback(const uint16_t GPIO_Pin)
 {
     if (GPIO_Pin == BTN_SW1_Pin)
