@@ -113,26 +113,11 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     GPIO_InitTypeDef prev_port = {0};
     prev_port.Pin = segment_pins[segment_index % 7];
     prev_port.Mode = GPIO_MODE_INPUT;
-    if (duty < 10)
-    {
-        const uint8_t seg_pos_old = segment_index / 7; // left 0, right 1
-        const uint32_t flickering_stuff = seg_pos_old == 0 ? GPIO_PULLUP : GPIO_NOPULL;
-        /* fix lighting up at low duties */
-        prev_port.Pull = segment_index % 7 == 0 ? flickering_stuff : GPIO_NOPULL;
-    }
-    else
-    {
-        prev_port.Pull = GPIO_NOPULL;
-    }
-
+    prev_port.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(segment_ports[segment_index % 7], &prev_port);
+
     segment_index++;
     if (segment_index > 13) segment_index = 0;
-
-
-    const uint32_t compare = segment_index / 7 == 0 ? duty : ((TIM3_COUNTER_PERIOD) - duty);
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
-    HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
 
     const uint8_t segment_pos = segment_index / 7;
     const uint16_t pattern_l = pattern_left[digit];
@@ -140,6 +125,20 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     const uint16_t active_pattern = segment_pos == 0 ? pattern_l : pattern_r;
     const bool is_on = (active_pattern & (1 << segment_index % 7)) > 0;
 
+    uint32_t compare = 0;
+    if (is_on)
+    {
+        compare = segment_pos == 0 ? duty : ((TIM3_COUNTER_PERIOD) - duty);
+
+    }
+
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
+    HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
+    prev_port.Pin = SEG_A_Pin;
+
+    // fucking hell this is it
+    prev_port.Pull = (is_on&&(segment_pos == 1)) ? GPIO_PULLUP : GPIO_NOPULL;
+    HAL_GPIO_Init(SEG_A_GPIO_Port, &prev_port);
 
     if (is_on)
     {
@@ -151,4 +150,8 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
         HAL_GPIO_WritePin(segment_ports[segment_index % 7], segment_pins[segment_index % 7], state);
         HAL_GPIO_Init(segment_ports[segment_index % 7], &cur_port);
     }
+
+
+
+
 }
