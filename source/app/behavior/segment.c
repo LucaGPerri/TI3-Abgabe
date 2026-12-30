@@ -92,11 +92,9 @@ void segment_cyclic()
     buffer_mean(r2, &avg_r2);
 
     const uint32_t mapped_digit = (avg_r1 * 10) / 4096;
-    digit_to_segment_cmd(mapped_digit);
-
     const uint32_t duty = (((avg_r2 * avg_r2) / TWELVE_BIT_MAX_VALUE) * TIM3_COUNTER_PERIOD) / TWELVE_BIT_MAX_VALUE;
-    const uint32_t compare = segment_index / 7 == 0 ? duty : ((TIM3_COUNTER_PERIOD + 1) - duty);
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
+    digit_to_segment_cmd(mapped_digit, duty);
+
 }
 
 void buffer_mean(const uint16_t* buffer, uint32_t* output)
@@ -110,7 +108,7 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
     *output = sum / 4;
 }
 
-void digit_to_segment_cmd(const uint32_t digit)
+void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 {
     /* Turn off previous segment */
     GPIO_InitTypeDef prev_port = {0};
@@ -122,12 +120,16 @@ void digit_to_segment_cmd(const uint32_t digit)
     if (segment_index > 13) segment_index = 0;
 
 
+    const uint32_t compare = segment_index / 7 == 0 ? duty : ((TIM3_COUNTER_PERIOD + 1) - duty);
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
+    HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
+
     const uint8_t segment_pos = segment_index / 7; // left 0, right 1
     const uint16_t pattern_l = pattern_left[digit];
     const uint16_t pattern_r = pattern_right[digit];
-
     const uint16_t active_pattern = segment_pos == 0 ? pattern_l : pattern_r;
     const bool is_on = (active_pattern & (1 << segment_index % 7)) > 0;
+
 
     if (is_on)
     {
