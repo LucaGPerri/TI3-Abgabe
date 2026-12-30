@@ -83,6 +83,7 @@ void Error_Handler(void);
 #define SEG_E_GPIO_Port GPIOA
 #define BTN_SW1_Pin GPIO_PIN_10
 #define BTN_SW1_GPIO_Port GPIOA
+#define BTN_SW1_EXTI_IRQn EXTI15_10_IRQn
 #define BTN_SW2_Pin GPIO_PIN_3
 #define BTN_SW2_GPIO_Port GPIOB
 #define LED_D0_Pin GPIO_PIN_5
