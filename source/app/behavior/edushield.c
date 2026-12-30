@@ -22,7 +22,8 @@ static uint32_t last_sw1_tick = 0;
 static uint32_t last_sw2_tick = 0;
 
 static uint32_t last_b1_tick = 0;
-static bool b1_is_armed = true;
+static bool b1_is_armed = false;
+static bool b1_is_pressed = false;
 
 void update_speed(uint8_t* sw2_mode)
 {
@@ -81,11 +82,14 @@ bool check_btn_presses()
         sw2_last = sw2_pol;
     }
 
-    if (cur_tick - last_b1_tick >= 50 && b1_is_armed)
+    if (cur_tick - last_b1_tick >= 50)
     {
         last_b1_tick = cur_tick;
         const GPIO_PinState b1_pol = HAL_GPIO_ReadPin(BTN_B1_GPIO_Port, BTN_B1_Pin);
-        if (b1_last == GPIO_PIN_SET && b1_pol == GPIO_PIN_RESET)
+        if (b1_pol == GPIO_PIN_SET)
+        {
+            b1_is_pressed = b1_is_armed;
+        }else if (b1_is_pressed)
         {
             HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
             __HAL_RTC_WAKEUPTIMER_CLEAR_FLAG(&hrtc, RTC_FLAG_WUTF);
@@ -95,13 +99,13 @@ bool check_btn_presses()
             __HAL_PWR_CLEAR_FLAG(PWR_FLAG_WU);
             HAL_PWR_EnableWakeUpPin(PWR_WAKEUP_PIN2);
 
-            b1_last = b1_pol;
             b1_is_armed = false;
             /* Go to sleep */
             HAL_PWREx_EnterSHUTDOWNMode();
+        }else
+        {
+            b1_is_armed = true;
         }
-        b1_last = b1_pol;
-        b1_is_armed = true;
     }
     if (sw1_pressed)
     {
