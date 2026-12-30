@@ -95,7 +95,7 @@ void segment_cyclic()
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
 }
 
-void buffer_mean(const uint32_t* buffer, uint32_t* output)
+void buffer_mean(const uint16_t* buffer, uint32_t* output)
 {
     uint32_t sum = 0;
     for (uint32_t i = 0; i < 4; i++)
@@ -113,6 +113,7 @@ void digit_to_segment_cmd(const uint32_t digit)
     prev_port.Pin = segment_pins[segment_index % 7];
     prev_port.Mode = GPIO_MODE_INPUT;
     prev_port.Pull = GPIO_NOPULL;
+    HAL_GPIO_Init(segment_ports[segment_index%7], &prev_port);
     segment_index++;
     if (segment_index > 13) segment_index = 0;
 
@@ -131,13 +132,6 @@ void digit_to_segment_cmd(const uint32_t digit)
         cur_port.Mode = GPIO_MODE_OUTPUT_PP;
         cur_port.Pull = GPIO_NOPULL;
         const GPIO_PinState state = segment_pos == 0 ? GPIO_PIN_RESET : GPIO_PIN_SET;
-        HAL_GPIO_WritePin(segment_ports[segment_index], segment_pins[segment_index], state);
-    }
-    else
-    {
-        GPIO_InitTypeDef cur_port = {0};
-        cur_port.Pin = segment_pins[segment_index % 7];
-        cur_port.Mode = GPIO_MODE_INPUT;
-        cur_port.Pull = GPIO_NOPULL;
+        HAL_GPIO_WritePin(segment_ports[segment_index%7], segment_pins[segment_index%7], state);
     }
 }

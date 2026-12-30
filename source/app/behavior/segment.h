@@ -8,7 +8,7 @@
 
 
 
-void buffer_mean(const uint32_t* buffer, uint32_t* output);
+void buffer_mean(const uint16_t* buffer, uint32_t* output);
 void digit_to_segment_cmd(uint32_t digit);
 void segment_init();
 void segment_cyclic();
