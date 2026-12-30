@@ -14,6 +14,8 @@
 #include "tim.h"
 #include "crc.h"
 #include "adc.h"
+#include "rtc.h"
+
 
 #include "main_state.h"
 
@@ -42,6 +44,8 @@
   */
 static void SystemClock_Config(void)
 {
+
+    HAL_PWR_EnableBkUpAccess();
     RCC_OscInitTypeDef RCC_OscInitStruct = {0};
     RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
@@ -131,6 +135,8 @@ int main(void)
     MX_DMA_Init();
     MX_TIM_Init();
     MX_ADC_Init();
+    MX_RTC_Init();
+
 
     MainState_Init(&m_mainState);
 
