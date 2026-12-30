@@ -1,8 +1,140 @@
 #include "edushield.h"
 #include "main.h"
 #include "stm32g4xx_hal.h"
+#include "rtc.h"
+#include "stm32g4xx_hal_gpio.h"
 
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+/* LED Runlight configs  */
+static uint8_t sw2 = 8;
+static GPIO_PinState sw2_last = GPIO_PIN_SET;
+static GPIO_PinState b1_last = GPIO_PIN_RESET;
+static volatile bool sw1_pressed = false;
+
+/* LED Runlight Position Variables*/
+static uint32_t led_last = 0;
+static uint32_t dT = 0;
+static uint8_t led_position = 0;
+
+/* SW 1 debounce */
+static uint32_t last_sw1_tick = 0;
+
+/* SW 2 debounce */
+static uint32_t last_sw2_tick = 0;
+
+static uint32_t last_b1_tick = 0;
+
+void update_speed(uint8_t* sw2_mode)
+{
+    if (*sw2_mode == 1)
+    {
+        *sw2_mode = 8;
+    }
+    else
+    {
+        *sw2_mode /= 2;
+    }
+}
+
+void led_move(const int pos)
+{
+    HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
+
+    if (pos == 0)
+    {
+        HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_SET);
+    }
+    if (pos == 1)
+    {
+        HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_SET);
+    }
+    if (pos == 2)
+    {
+        HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_SET);
+    }
+    if (pos == 3)
+    {
+        HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_SET);
+    }
+    if (pos == 4)
+    {
+        HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_SET);
+    }
+};
+
+void check_btn_presses()
+{
+    const uint32_t cur_tick = HAL_GetTick();
+    if (sw1_pressed)
+    {
+        HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
+        led_position = 0; //start D0
+        dT = 0;
+        return;
+    }
+    if (cur_tick - last_sw2_tick >= 50)
+    {
+        last_sw2_tick = cur_tick;
+        const GPIO_PinState sw2_pol = HAL_GPIO_ReadPin(BTN_SW2_GPIO_Port, BTN_SW2_Pin);
+        if (sw2_last == GPIO_PIN_SET && sw2_pol == GPIO_PIN_RESET)
+        {
+            update_speed(&sw2);
+        }
+        sw2_last = sw2_pol;
+    }
+
+    if (cur_tick - last_b1_tick >= 25)
+    {
+        last_b1_tick = cur_tick;
+        const GPIO_PinState b1_pol = HAL_GPIO_ReadPin(BTN_B1_GPIO_Port, BTN_B1_Pin);
+        if (b1_last == GPIO_PIN_RESET && b1_pol == GPIO_PIN_SET) /* b1 is high when released */
+        {
+            HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
+            __HAL_RTC_WAKEUPTIMER_CLEAR_FLAG(&hrtc, RTC_FLAG_WUTF);
+            HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 59, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
+
+            HAL_PWR_DisableWakeUpPin(PWR_WAKEUP_PIN2);
+            __HAL_PWR_CLEAR_FLAG(PWR_FLAG_WU);
+            HAL_PWR_EnableWakeUpPin(PWR_WAKEUP_PIN2);
+
+            b1_last = b1_pol;
+            /* Go to sleep */
+            HAL_PWREx_EnterSHUTDOWNMode();
+        }
+        b1_last = b1_pol;
+    }
+}
+
+bool edushield_cyclic()
+{
+    check_btn_presses();
+    if (HAL_GetTick() - led_last >= dT)
+    {
+        led_last = HAL_GetTick();
+        dT = 125 * sw2;
+        led_move(led_position);
+        led_position = (led_position + 1) % NUMBER_OF_LED_IN_RUNNING_LIGHT;
+    }
+    return false;
+};
+
+void edushield_init()
+{
+    HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
+};
+
+void HAL_GPIO_EXTI_Callback(const uint16_t GPIO_Pin)
 {
     if (GPIO_Pin == BTN_SW1_Pin)
     {
