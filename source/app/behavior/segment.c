@@ -94,7 +94,6 @@ void segment_cyclic()
     const uint32_t mapped_digit = (avg_r1 * 10) / 4096;
     const uint32_t duty = (((avg_r2 * avg_r2) / TWELVE_BIT_MAX_VALUE) * TIM3_COUNTER_PERIOD) / TWELVE_BIT_MAX_VALUE;
     digit_to_segment_cmd(mapped_digit, duty);
-
 }
 
 void buffer_mean(const uint16_t* buffer, uint32_t* output)
@@ -110,21 +109,32 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
 
 void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 {
-    /* Turn off previous segment */
+    /* Turn off previous segment with respect to duty */
     GPIO_InitTypeDef prev_port = {0};
     prev_port.Pin = segment_pins[segment_index % 7];
     prev_port.Mode = GPIO_MODE_INPUT;
-    prev_port.Pull = GPIO_NOPULL;
-    HAL_GPIO_Init(segment_ports[segment_index%7], &prev_port);
+    if (duty < 10)
+    {
+        const uint8_t seg_pos_old = segment_index / 7; // left 0, right 1
+        const uint32_t flickering_stuff = seg_pos_old == 0 ? GPIO_PULLUP : GPIO_NOPULL;
+        /* fix lighting up at low duties */
+        prev_port.Pull = segment_index % 7 == 0 ? flickering_stuff : GPIO_NOPULL;
+    }
+    else
+    {
+        prev_port.Pull = GPIO_NOPULL;
+    }
+
+    HAL_GPIO_Init(segment_ports[segment_index % 7], &prev_port);
     segment_index++;
     if (segment_index > 13) segment_index = 0;
 
 
-    const uint32_t compare = segment_index / 7 == 0 ? duty : ((TIM3_COUNTER_PERIOD + 1) - duty);
+    const uint32_t compare = segment_index / 7 == 0 ? duty : ((TIM3_COUNTER_PERIOD) - duty);
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
     HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
 
-    const uint8_t segment_pos = segment_index / 7; // left 0, right 1
+    const uint8_t segment_pos = segment_index / 7;
     const uint16_t pattern_l = pattern_left[digit];
     const uint16_t pattern_r = pattern_right[digit];
     const uint16_t active_pattern = segment_pos == 0 ? pattern_l : pattern_r;
@@ -138,7 +148,7 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
         cur_port.Mode = GPIO_MODE_OUTPUT_PP;
         cur_port.Pull = GPIO_NOPULL;
         const GPIO_PinState state = segment_pos == 0 ? GPIO_PIN_RESET : GPIO_PIN_SET;
-        HAL_GPIO_WritePin(segment_ports[segment_index%7], segment_pins[segment_index%7], state);
-        HAL_GPIO_Init(segment_ports[segment_index%7], &cur_port);
+        HAL_GPIO_WritePin(segment_ports[segment_index % 7], segment_pins[segment_index % 7], state);
+        HAL_GPIO_Init(segment_ports[segment_index % 7], &cur_port);
     }
 }
