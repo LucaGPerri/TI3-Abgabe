@@ -64,6 +64,8 @@ static uint8_t segment_index = 0;
  * Initialize segment displays. This function first calibrates the ADCs R1 and R2,
  * then turns on the two timers (TIM3, TIM6) that are used for the segment displays.
  * Reset all GPIO Ports to Input and NOPULL (floating, so there is no leak current).
+ *
+ *  @brief Segment init.
  */
 void segment_init()
 {
@@ -97,6 +99,8 @@ void segment_init()
  * using digit_to_segment_cmd().
  *
  * The duty is calculated quadratically (REQ-SW19).
+ *
+ *  @brief Main cyclic function
  */
 void segment_cyclic()
 {
@@ -112,6 +116,7 @@ void segment_cyclic()
  * Calculate the mean of all four values inside the ADC cyclic buffer per tick.
  * @param buffer Buffer of R1 or R2 (cyclic)
  * @param output Address to write the mean to.
+ * @brief Mean of the buffer.
  */
 void buffer_mean(const uint16_t* buffer, uint32_t* output)
 {
@@ -158,6 +163,7 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
  *
  * @param digit The digit to show
  * @param duty The currently active duty
+ * @brief Convert digit to necessary segment GPIO commands.
  */
 void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 {
@@ -175,6 +181,11 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     const uint16_t pattern_l = pattern_left[digit];
     const uint16_t pattern_r = pattern_right[digit];
     const uint16_t active_pattern = segment_pos == 0 ? pattern_l : pattern_r;
+
+    /* The patterns start with SEG A at the LSB. We can shift by the segment_index to
+     * arrive at the bit position of the current segment. If it's on, then the left
+     * expression will evaluate to 1.
+     */
     const bool is_on = (active_pattern & (1 << segment_index % 7)) > 0;
 
     uint32_t compare = 0;
@@ -186,16 +197,27 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 
     }
 
+    /*
+     * Apply the change to the duty immediately and update the preloaded value
+     * to prevent flickering.
+     */
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
     HAL_TIM_GenerateEvent(&htim3, TIM_EVENTSOURCE_UPDATE);
-    prev_port.Pin = SEG_A_Pin;
 
-    // prevent ghosting at low duty
+    /*
+     * We need to pull SEG_A for D2 to prevent
+     * ghosting at low duties due to leak currents.
+     */
+    prev_port.Pin = SEG_A_Pin;
     prev_port.Pull = (is_on&&(segment_pos == 1)) ? GPIO_PULLUP : GPIO_NOPULL;
     HAL_GPIO_Init(SEG_A_GPIO_Port, &prev_port);
 
     if (is_on)
     {
+        /*
+         * Configure current segment port to OUTPUT
+         * and set level according to display.
+        */
         GPIO_InitTypeDef cur_port = {0};
         cur_port.Pin = segment_pins[segment_index % 7];
         cur_port.Mode = GPIO_MODE_OUTPUT_PP;

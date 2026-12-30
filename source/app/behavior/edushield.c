@@ -32,6 +32,8 @@ static bool b1_is_pressed = false;
  * and is then halved every button press until the lowest possible value is reached,
  * where it is reset to the highest power factor.
  * @param sw2_mode
+ *
+ *  @brief Cycle the delay speed of the running light.
  */
 void update_speed(uint8_t* sw2_mode)
 {
@@ -50,6 +52,8 @@ void update_speed(uint8_t* sw2_mode)
  * the next light in the position is turned on. This is fine (REQ-SW4) because the switch
  * off is faster than the human eye can see.
  * @param pos The position to turn on
+ *
+ *  @brief Move running light to next LED.
  */
 void led_move(const int pos)
 {
@@ -91,11 +95,15 @@ void led_move(const int pos)
  * The sleep/wakeup behavior is also defined here (REQ-SW26 - REQ-SW28)
  * @return false, when sw1 has been pressed and the lights are to be turned off
  *
+ * @brief Handle button presses on the edushield.
  */
 bool check_btn_presses()
 {
     const uint32_t cur_tick = HAL_GetTick();
 
+    /*
+     * Debounce SW2 and update speed after falling edge.
+     */
     if (cur_tick - last_sw2_tick >= 50)
     {
         last_sw2_tick = cur_tick;
@@ -111,6 +119,9 @@ bool check_btn_presses()
     {
         last_b1_tick = cur_tick;
         const GPIO_PinState b1_pol = HAL_GPIO_ReadPin(BTN_B1_GPIO_Port, BTN_B1_Pin);
+        /*
+         * Guard B1 at wakeup press, if pressed while awake enter shutdown mode
+         */
         if (b1_pol == GPIO_PIN_SET)
         {
             b1_is_pressed = b1_is_armed;
@@ -132,6 +143,10 @@ bool check_btn_presses()
             b1_is_armed = true;
         }
     }
+
+    /*
+     * When SW1 was toggled, turn light of if on. Update dT.
+     */
     if (sw1_pressed)
     {
         HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
@@ -150,6 +165,8 @@ bool check_btn_presses()
  * Cyclic function for all edushield features. This function essentially
  * just wraps check_btn_presses() and led_move() and checks if the current tick
  * is of interest to us (delay between switching lights) for calling them.
+ *
+ * @brief Cylic function for edushield
  */
 void edushield_cyclic()
 {
@@ -166,6 +183,8 @@ void edushield_cyclic()
 
 /**
  * Initialization Function for edushield features.
+ *
+ * @brief Init edushield.
  */
 void edushield_init()
 {
@@ -179,6 +198,7 @@ void edushield_init()
 /**
  * External Interrupt Callback for SW1, SW1 is additionally debounced here.
  * @param GPIO_Pin Pin of the button that caused the interrupt
+ * @brief Interrupthandler for SW1
  */
 void HAL_GPIO_EXTI_Callback(const uint16_t GPIO_Pin)
 {
