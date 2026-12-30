@@ -17,6 +17,8 @@ C_SOURCES =  ../../source/app/ctor_all.c \
 		../../source/app/main.c \
 		../../source/app/wait_state.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_tim_ex.c \
+		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_adc.c \
+		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_adc_ex.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_tim.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_rcc_ex.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_rcc.c \
@@ -31,6 +33,8 @@ C_SOURCES =  ../../source/app/ctor_all.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_dma.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_cortex.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_crc_ex.c \
+		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_rtc.c \
+		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_rtc_ex.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal_crc.c \
 		../../CubeMx/Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal.c \
 		../../CubeMx/Core/Src/system_stm32g4xx.c \
@@ -40,6 +44,7 @@ C_SOURCES =  ../../source/app/ctor_all.c \
 		../../CubeMx/Core/Src/gpio.c \
 		../../CubeMx/Core/Src/dma.c \
 		../../CubeMx/Core/Src/crc.c \
+		../../CubeMx/Core/Src/rtc.c \
 		../../CubeMx/Core/Src/adc.c \
 		../../source/app/behavior/edushield.c \
 		../../source/app/behavior/segment.c

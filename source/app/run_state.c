@@ -13,9 +13,8 @@
 #include <stdbool.h>
 
 #include "run_state.h"
-#include "stm32g4xx_ll_tim.h"
 #include "behavior/segment.h"
-#include "./source/app/behavior/edushield.h"
+#include "behavior/edushield.h"
 
 /*******************************************************************************
 * Defines

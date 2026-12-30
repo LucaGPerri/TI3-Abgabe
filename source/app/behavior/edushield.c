@@ -65,20 +65,10 @@ void led_move(const int pos)
     }
 };
 
-void check_btn_presses()
+bool check_btn_presses()
 {
     const uint32_t cur_tick = HAL_GetTick();
-    if (sw1_pressed)
-    {
-        HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
-        led_position = 0; //start D0
-        dT = 0;
-        return;
-    }
+
     if (cur_tick - last_sw2_tick >= 50)
     {
         last_sw2_tick = cur_tick;
@@ -94,7 +84,7 @@ void check_btn_presses()
     {
         last_b1_tick = cur_tick;
         const GPIO_PinState b1_pol = HAL_GPIO_ReadPin(BTN_B1_GPIO_Port, BTN_B1_Pin);
-        if (b1_last == GPIO_PIN_RESET && b1_pol == GPIO_PIN_SET) /* b1 is high when released */
+        if (b1_last == GPIO_PIN_SET && b1_pol == GPIO_PIN_RESET)
         {
             HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
             __HAL_RTC_WAKEUPTIMER_CLEAR_FLAG(&hrtc, RTC_FLAG_WUTF);
@@ -110,11 +100,23 @@ void check_btn_presses()
         }
         b1_last = b1_pol;
     }
+    if (sw1_pressed)
+    {
+        HAL_GPIO_WritePin(LED_D0_GPIO_Port, LED_D0_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D1_GPIO_Port, LED_D1_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D2_GPIO_Port, LED_D2_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D3_GPIO_Port, LED_D3_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(LED_D4_GPIO_Port, LED_D4_Pin, GPIO_PIN_RESET);
+        led_position = 0; //start D0
+        dT = 0;
+        return false;
+    }
+    return true;
 }
 
-bool edushield_cyclic()
+void edushield_cyclic()
 {
-    check_btn_presses();
+    if (!check_btn_presses()) return; // return early because sw1 was pressed
     if (HAL_GetTick() - led_last >= dT)
     {
         led_last = HAL_GetTick();
@@ -122,7 +124,7 @@ bool edushield_cyclic()
         led_move(led_position);
         led_position = (led_position + 1) % NUMBER_OF_LED_IN_RUNNING_LIGHT;
     }
-    return false;
+    return;
 };
 
 void edushield_init()

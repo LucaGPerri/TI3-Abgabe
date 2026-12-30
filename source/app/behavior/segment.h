@@ -1,8 +1,6 @@
 #ifndef TI3_PROGRAMMENTWURF_SEGMENT_H
 #define TI3_PROGRAMMENTWURF_SEGMENT_H
-#include "adc.h"
-#include "stm32g4xx_hal_adc_ex.h"
-#include "tim.h"
+#include "stdint.h"
 #define TIM3_COUNTER_PERIOD 7999U
 #define TWELVE_BIT_MAX_VALUE 4096U
 

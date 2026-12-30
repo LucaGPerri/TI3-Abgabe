@@ -1,11 +1,15 @@
 #include "segment.h"
 
 #include <stdbool.h>
+
+#include "adc.h"
+#include "stm32g4xx_hal_adc_ex.h"
+#include "tim.h"
 #define MAX_SEGMENT_INDEX 13
 
 
-static uint16_t r1[14];
-static uint16_t r2[14];
+static uint16_t r1[4];
+static uint16_t r2[4];
 static uint32_t avg_r1;
 static uint32_t avg_r2;
 
@@ -33,7 +37,7 @@ static uint32_t avg_r2;
  *   3  1 1 1 1 0 0 1    0x79
  *   4  1 1 1 0 1 0 0    0x74
  *   5  1 1 0 1 1 0 1    0x6D
- *   6  1 1 1 1 0 1 1    0x7B
+ *   6  1 1 0 1 1 1 1    0x6F
  *   7  0 1 1 1 1 0 0    0x3C
  *   8  1 1 1 1 1 1 1    0x7F
  *   9  1 1 1 1 1 0 1    0x7D
@@ -41,7 +45,7 @@ static uint32_t avg_r2;
  * @return
  */
 static const uint8_t pattern_left[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x27, 0x7F, 0x6F};
-static const uint8_t pattern_right[10] = {0x3F, 0x30, 0x5B, 0x79, 0x74, 0x6D, 0x7B, 0x3C, 0x7F, 0x7D};
+static const uint8_t pattern_right[10] = {0x3F, 0x30, 0x5B, 0x79, 0x74, 0x6D, 0x6F, 0x3C, 0x7F, 0x7D};
 
 static GPIO_TypeDef* segment_ports[7] = {
     SEG_A_GPIO_Port, SEG_B_GPIO_Port, SEG_C_GPIO_Port, SEG_D_GPIO_Port, SEG_E_GPIO_Port, SEG_F_GPIO_Port,
@@ -133,5 +137,6 @@ void digit_to_segment_cmd(const uint32_t digit)
         cur_port.Pull = GPIO_NOPULL;
         const GPIO_PinState state = segment_pos == 0 ? GPIO_PIN_RESET : GPIO_PIN_SET;
         HAL_GPIO_WritePin(segment_ports[segment_index%7], segment_pins[segment_index%7], state);
+        HAL_GPIO_Init(segment_ports[segment_index%7], &cur_port);
     }
 }

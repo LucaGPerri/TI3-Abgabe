@@ -7,9 +7,9 @@
 
 void update_speed(uint8_t* sw2_mode);
 void led_move(const int pos);
-void check_btn_presses();
+bool check_btn_presses();
 
-bool edushield_cyclic();
+void edushield_cyclic();
 void edushield_init();
 
 
