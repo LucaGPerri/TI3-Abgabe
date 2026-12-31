@@ -1,3 +1,7 @@
+/**
+ * @file segment.c
+ * @brief ADC evaluation and multiplexing of the 7 segment displays.
+ */
 #include "segment.h"
 
 #include <stdbool.h>
@@ -5,7 +9,6 @@
 #include "adc.h"
 #include "stm32g4xx_hal_adc_ex.h"
 #include "tim.h"
-#define MAX_SEGMENT_INDEX 13
 
 
 static uint16_t r1[4];
@@ -59,6 +62,10 @@ static const uint16_t segment_pins[7] = {
 /* Segments are lit in order. MAX 13 (7 left, 7 right) */
 static uint8_t segment_index = 0;
 
+static void buffer_mean(const uint16_t* buffer, uint32_t* output);
+static void digit_to_segment_cmd(uint32_t digit, uint32_t duty);
+
+
 
 /**
  * Initialize segment displays. This function first calibrates the ADCs R1 and R2,
@@ -70,7 +77,7 @@ static uint8_t segment_index = 0;
 void segment_init()
 {
     /*
-     * Calibrate ADCs + turn on DMA again
+     * Calibrate ADCs + turn on DMA
      */
     HAL_ADCEx_Calibration_Start(&hadc1, ADC_SINGLE_ENDED);
     HAL_ADC_Start_DMA(&hadc1, (uint32_t*)r1, 4);
@@ -95,7 +102,7 @@ void segment_init()
 
 /**
  * Main function of the segment displays which is called every 1ms.
- * First calculate mean (REG-SW8) then show on the two segment displays
+ * First calculate mean (REQ-SW8) then show on the two segment displays
  * using digit_to_segment_cmd().
  *
  * The duty is calculated quadratically (REQ-SW19).
@@ -118,7 +125,7 @@ void segment_cyclic()
  * @param output Address to write the mean to.
  * @brief Mean of the buffer.
  */
-void buffer_mean(const uint16_t* buffer, uint32_t* output)
+static void buffer_mean(const uint16_t* buffer, uint32_t* output)
 {
     uint32_t sum = 0;
     for (uint32_t i = 0; i < 4; i++)
@@ -134,13 +141,13 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
  * and one common cathode display.
  *
  * In compliance with REQ-SW18, this function makes use of the default 1ms
- * loop on main. The segments A-F of the segment displays are controlled serially,
+ * loop on main. The segments A-G of the segment displays are controlled serially,
  * where each previous segment gets turned off at the start of this function (Set to Input for
  * floating potential).
  *
  * The segment_index is then incremented (and wrapped if needed), and we calculate the segment
- * and display of the segment using the increased index. For segment_index <8, the left display
- * should be controlled and for segment_index >=8, the right display.
+ * and display of the segment using the increased index. For segment_index <7, the left display
+ * should be controlled and for segment_index >=7, the right display.
  *
  * We make use of the modulo operator to get the segment we reference
  * at this step and check if the segment needs to be turned on using
@@ -154,9 +161,11 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
  * to be updated immediately before we drive the next segment pin, since its preloaded
  * and would otherwise arrive late. To accomplish this, we make use of HAL_TIM_GenerateEvent.
  *
- * During low duties, Segment A is lit due to leak currents. The right display pin is mostly high
- * during low duty, so we pull that pin up to stop the leak. For all other segments this issue
- * did not show.
+ * At low duties, segment A of the left display glowed due to a leak current. While the PWM signal is high,
+ * current can flow through the displays to ground, lighting up segment A.
+ * For the right display the pin is mostly high at low duty, so we pull it in
+ * those slots to stop the leak. The other segment pins don't excert this behavior attached,
+ * so they do not show this issue and stay at NOPULL.
  *
  * Finally we can configure the current GPIO port using the modulo operator again to pull the right ports and
  * pins from the arrays above.
@@ -165,7 +174,7 @@ void buffer_mean(const uint16_t* buffer, uint32_t* output)
  * @param duty The currently active duty
  * @brief Convert digit to necessary segment GPIO commands.
  */
-void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
+static void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
 {
     // turn off previous segment
     GPIO_InitTypeDef prev_port = {0};
@@ -182,9 +191,10 @@ void digit_to_segment_cmd(const uint32_t digit, const uint32_t duty)
     const uint16_t pattern_r = pattern_right[digit];
     const uint16_t active_pattern = segment_pos == 0 ? pattern_l : pattern_r;
 
-    /* The patterns start with SEG A at the LSB. We can shift by the segment_index to
-     * arrive at the bit position of the current segment. If it's on, then the left
-     * expression will evaluate to 1.
+    /*
+     * The patterns start with SEG A at the LSB. We can shift by the segment_index to
+     * arrive at the bit position of the current segment. If it's on, then the masked
+     * value is not zero.
      */
     const bool is_on = (active_pattern & (1 << segment_index % 7)) > 0;
 

@@ -50,7 +50,7 @@ void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, SEG_F_Pin|SEG_G_Pin|GPIO_PIN_4|LED_D2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, SEG_F_Pin|SEG_G_Pin|LED_D2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, SEG_A_Pin|SEG_B_Pin|SEG_C_Pin|SEG_D_Pin
@@ -65,8 +65,8 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(BTN_B1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : SEG_F_Pin SEG_G_Pin PC4 LED_D2_Pin */
-  GPIO_InitStruct.Pin = SEG_F_Pin|SEG_G_Pin|GPIO_PIN_4|LED_D2_Pin;
+  /*Configure GPIO pins : SEG_F_Pin SEG_G_Pin LED_D2_Pin */
+  GPIO_InitStruct.Pin = SEG_F_Pin|SEG_G_Pin|LED_D2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
